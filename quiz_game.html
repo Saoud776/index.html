@@ -1,0 +1,322 @@
+<!doctype html>
+<html lang="ar">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width,initial-scale=1" />
+<title>لعبة الأسئلة — اختبار اللغة</title>
+<style>
+  :root{
+    --bg:#0f1724; --card:#ffffff; --accent:#0ea5a5; --muted:#6b7280;
+    --glass: rgba(255,255,255,0.06);
+  }
+  html,body{height:100%;margin:0;font-family: "Segoe UI", Tahoma, Arial, sans-serif;background:
+    linear-gradient(180deg,#071027 0%, #0b1220 60%); color:#fff; direction:rtl}
+  .container{max-width:920px;margin:28px auto;padding:20px}
+  header{display:flex;gap:12px;align-items:center;justify-content:space-between}
+  .brand{display:flex;gap:12px;align-items:center}
+  .logo{width:56px;height:56px;border-radius:12px;background:linear-gradient(135deg,var(--accent),#7c3aed);display:flex;align-items:center;justify-content:center;font-weight:700}
+  h1{margin:0;font-size:20px}
+  .meta{color:var(--muted);font-size:13px}
+  /* fake studios row */
+  .studios{display:flex;gap:8px;align-items:center}
+  .studio{background:var(--glass);padding:6px 10px;border-radius:8px;font-size:12px;color:#e6eef0}
+  /* card */
+  .card{background:linear-gradient(180deg, rgba(255,255,255,0.06), rgba(255,255,255,0.03));padding:22px;border-radius:12px;margin-top:18px;box-shadow:0 6px 18px rgba(2,6,23,0.6)}
+  .progress{height:12px;background:rgba(255,255,255,0.06);border-radius:999px;overflow:hidden;margin-bottom:14px}
+  .progress > i{display:block;height:100%;background:linear-gradient(90deg,var(--accent),#7c3aed);width:0%}
+  .question{font-size:18px;margin-bottom:10px}
+  .choices{display:flex;flex-direction:column;gap:10px}
+  .choice{background:rgba(255,255,255,0.03);padding:12px;border-radius:10px;border:1px solid rgba(255,255,255,0.03);cursor:pointer;display:flex;justify-content:space-between;align-items:center}
+  .choice:hover{transform:translateY(-3px);transition:0.14s}
+  .choice.correct{border-color:rgba(34,197,94,0.9);background:linear-gradient(90deg, rgba(34,197,94,0.08), rgba(34,197,94,0.02))}
+  .choice.wrong{border-color:rgba(239,68,68,0.9);background:linear-gradient(90deg, rgba(239,68,68,0.06), rgba(239,68,68,0.02))}
+  .explain{margin-top:14px;padding:12px;background:rgba(0,0,0,0.25);border-radius:8px;color:#e6eef0;display:none}
+  .controls{display:flex;gap:10px;align-items:center;justify-content:space-between;margin-top:18px}
+  .btn{background:var(--accent);color:#02121a;padding:10px 14px;border-radius:10px;border:none;cursor:pointer;font-weight:600}
+  .btn.secondary{background:transparent;color:#cfeeea;border:1px solid rgba(255,255,255,0.06)}
+  .scoreboard{min-width:180px;text-align:left}
+  .small{font-size:13px;color:var(--muted)}
+  footer{margin-top:18px;color:var(--muted);font-size:13px;text-align:center}
+  /* result */
+  .result{display:none;padding:18px;border-radius:12px;background:linear-gradient(180deg, rgba(255,255,255,0.03), rgba(255,255,255,0.01));margin-top:18px}
+  .bigscore{font-size:46px;font-weight:800;color:var(--accent);margin:8px 0}
+  /* responsive */
+  @media (max-width:640px){
+    .brand h1{font-size:16px}
+  }
+</style>
+</head>
+<body>
+<div class="container">
+  <header>
+    <div class="brand">
+      <div class="logo">QA</div>
+      <div>
+        <h1>لعبة الاختبار — أسئلة اللغة</h1>
+        <div class="meta">5 أسئلة — شرح مبسّط بعد كل إجابة</div>
+      </div>
+    </div>
+    <div>
+      <div class="studios" aria-hidden="true">
+        <div class="studio">Pixel Forge</div>
+        <div class="studio">Q-Studios</div>
+        <div class="studio">Lab Nine</div>
+      </div>
+    </div>
+  </header>
+
+  <div class="card" id="card">
+    <div class="progress" aria-hidden="true"><i id="bar"></i></div>
+
+    <div class="question" id="question">سوف يظهر السؤال هنا...</div>
+
+    <div class="choices" id="choices"></div>
+
+    <div class="explain" id="explain"></div>
+
+    <div class="controls">
+      <div class="scoreboard">
+        <div class="small">سؤال <span id="qnum">1</span> من <span id="qtotal">5</span></div>
+        <div class="small">نقاط: <span id="score">0</span></div>
+      </div>
+      <div>
+        <button class="btn secondary" id="skipBtn">تخطي</button>
+        <button class="btn" id="nextBtn" disabled>التالي</button>
+      </div>
+    </div>
+
+    <div class="result" id="result">
+      <div class="small">النتيجة النهائية</div>
+      <div class="bigscore" id="finalScore">0 / 5</div>
+      <div id="finalText"></div>
+      <div style="margin-top:12px">
+        <button class="btn" id="restartBtn">إعادة المحاولة</button>
+        <button class="btn secondary" id="reviewBtn">استعراض الأجوبة</button>
+      </div>
+    </div>
+
+  </div>
+
+  <footer>اللعبة مصممة علشان تتدرب على فهم الأسئلة — لو تبي تعديل علشان تضيف أسئلة ثانية قولي!</footer>
+</div>
+
+<script>
+/* الأسئلة — خليتها بالعربي وبنفس ترتيب الأسئلة اللي اشتغلنا عليها سابقاً */
+const quiz = [
+  {
+    id:1,
+    q: 'في الجملة: "إن من أفضل وأحب الأعمال إلى الله — الصدقة". ما العلاقة اللغوية بين كلمتي (أفضل - أحب)؟',
+    choices: [
+      {id:'A', text:'ترادف (متقاربة المعنى)'},
+      {id:'B', text:'تضاد (عكس)'},
+      {id:'C', text:'اجناس (قواعد لغوية)'},
+      {id:'D', text:'مشترك لفظي'}
+    ],
+    answer:'A',
+    explain:'الإجابة: **ترادف**. الكلمتان "أفضل" و"أحب" هنا معناهما قريب، فهما متقاربتان في الدلالة.'
+  },
+  {
+    id:2,
+    q: 'في الجملة: "زرع الفلاح أرضه قطناً." ما مصدر الفعل "زرع" من الخيارات؟',
+    choices: [
+      {id:'A', text:'زارع'},
+      {id:'B', text:'مزارع'},
+      {id:'C', text:'زراعة'},
+      {id:'D', text:'مزروعة'}
+    ],
+    answer:'C',
+    explain:'المصدر هو كلمة تدل على فعل الزرع نفسه: **زراعة**. (في الخيارات هذه هي الصحيحة).'
+  },
+  {
+    id:3,
+    q: 'في الجملة "تفضلي بالجلوس جوليا" — كلمة "الجلوس" مصدر لأي نوع من الأفعال؟ (ثلاثي، رباعي، خماسي، سداسي)',
+    choices: [
+      {id:'A', text:'ثلاثي'},
+      {id:'B', text:'رباعي'},
+      {id:'C', text:'خماسي'},
+      {id:'D', text:'سداسي'}
+    ],
+    answer:'A',
+    explain:'الفعل "جلس" مكوّن من ثلاثة حروف (ج ل س)، لذلك نسميه **ثلاثي** ومصدره "جلوس".'
+  },
+  {
+    id:4,
+    q: 'في الآية: "مثل الذين حملوا التوراة ثم لم يحملوها كمثل الحمار يحمل أسفاراً" ما نوع الصورة الفنية؟',
+    choices: [
+      {id:'A', text:'تشبيه (مقارنة واضحة)'},
+      {id:'B', text:'استعارة'},
+      {id:'C', text:'كناية'},
+      {id:'D', text:'مجاز مرسل'}
+    ],
+    answer:'A',
+    explain:'أُستخدمت كلمات "مثل" و"كمثل" لمقارنة أمرين بشكل واضح — هذا **تشبيه**.'
+  },
+  {
+    id:5,
+    q: 'في الجملة الاسمية: "المؤمن القوي خيرٌ من المؤمن الضعيف." استخرج الخبر وحدد نوعه.',
+    choices: [
+      {id:'A', text:'الخبر: "خيرٌ" — نوعه: خبر مفرد'},
+      {id:'B', text:'الخبر: "من المؤمن الضعيف" — نوعه: جملة'},
+      {id:'C', text:'الخبر: "المؤمن القوي" — نوعه: مبتدأ'},
+      {id:'D', text:'لا يوجد خبر'}
+    ],
+    answer:'A',
+    explain:'الجملة الاسمية تتألف من مبتدأ وخبر. المبتدأ هنا "المؤمن القوي" والخبر كلمة "خيرٌ" — وهو **خبر مفرد**.'
+  }
+];
+
+/* عناصر DOM */
+const questionEl = document.getElementById('question');
+const choicesEl = document.getElementById('choices');
+const explainEl = document.getElementById('explain');
+const qnumEl = document.getElementById('qnum');
+const qtotalEl = document.getElementById('qtotal');
+const scoreEl = document.getElementById('score');
+const barEl = document.getElementById('bar');
+const nextBtn = document.getElementById('nextBtn');
+const skipBtn = document.getElementById('skipBtn');
+const resultEl = document.getElementById('result');
+const finalScoreEl = document.getElementById('finalScore');
+const finalTextEl = document.getElementById('finalText');
+const restartBtn = document.getElementById('restartBtn');
+const reviewBtn = document.getElementById('reviewBtn');
+
+let idx = 0;
+let score = 0;
+let answered = false;
+let reviewMode = false;
+let userAnswers = []; // لحفظ الإجابات للمراجعة
+
+qtotalEl.textContent = quiz.length;
+renderQuestion();
+
+/* عرض السؤال الحالي */
+function renderQuestion(){
+  answered = false;
+  reviewMode = false;
+  nextBtn.disabled = true;
+  explainEl.style.display = 'none';
+  resultEl.style.display = 'none';
+  const item = quiz[idx];
+  qnumEl.textContent = idx+1;
+  questionEl.textContent = item.q;
+  // تحديث الشريط
+  const pct = Math.round(((idx)/quiz.length)*100);
+  barEl.style.width = pct + '%';
+
+  // خيارات
+  choicesEl.innerHTML = '';
+  item.choices.forEach(ch=>{
+    const d = document.createElement('div');
+    d.className = 'choice';
+    d.setAttribute('data-id', ch.id);
+    d.innerHTML = `<span>${ch.id} — ${ch.text}</span><span aria-hidden="true">›</span>`;
+    d.addEventListener('click', ()=>selectChoice(d, item));
+    choicesEl.appendChild(d);
+  });
+}
+
+/* التفاعل عند اختيار خيار */
+function selectChoice(dom, item){
+  if(answered) return;
+  answered = true;
+  const chosen = dom.getAttribute('data-id');
+  userAnswers[idx] = chosen;
+  // تعطيل النقر على بقية الخيارات مع إعطاء مظهر
+  const all = document.querySelectorAll('.choice');
+  all.forEach(node=>{
+    node.style.pointerEvents = 'none';
+  });
+
+  // تمييز صح/غلط
+  if(chosen === item.answer){
+    dom.classList.add('correct');
+    score += 1;
+    scoreEl.textContent = score;
+  } else {
+    dom.classList.add('wrong');
+    // إبراز الخيار الصحيح
+    all.forEach(node=>{
+      if(node.getAttribute('data-id') === item.answer) node.classList.add('correct');
+    });
+  }
+
+  // إظهار الشرح المبسّط
+  explainEl.innerHTML = `<strong>الشرح:</strong> ${item.explain}`;
+  explainEl.style.display = 'block';
+
+  nextBtn.disabled = false;
+}
+
+/* زر التالي */
+nextBtn.addEventListener('click', ()=>{
+  if(!answered) return;
+  idx++;
+  if(idx >= quiz.length){
+    showResult();
+  } else {
+    renderQuestion();
+  }
+});
+
+/* زر التخطي */
+skipBtn.addEventListener('click', ()=>{
+  if(answered) {
+    // إذا جاوبت خلاص روح للسؤال التالي
+    if(idx < quiz.length-1){ idx++; renderQuestion(); } else showResult();
+    return;
+  }
+  // إذا ما جاوبت، اعتبرها خطأ وسجّل كـ null ثم انتقل
+  userAnswers[idx] = null;
+  idx++;
+  if(idx >= quiz.length) showResult(); else renderQuestion();
+});
+
+/* عرض النتيجة النهائية */
+function showResult(){
+  // ملّء الشريط 100%
+  barEl.style.width = '100%';
+  resultEl.style.display = 'block';
+  finalScoreEl.textContent = score + ' / ' + quiz.length;
+  let txt = '';
+  if(score === quiz.length) txt = 'ممتاز! كل الإجابات صحيحة 🎉';
+  else if(score >= Math.ceil(quiz.length*0.6)) txt = 'جيد! نتيجة قوية، بس تقدر تصير أحسن.';
+  else txt = 'حلو المحاولة — حاول مرة ثانية وركّز على الشروح.';
+  finalTextEl.textContent = txt;
+  // عرض موجه لإعادة المحاولة
+  window.scrollTo({top: document.body.scrollHeight, behavior:'smooth'});
+}
+
+/* إعادة التشغيل */
+restartBtn.addEventListener('click', ()=>{
+  idx = 0; score = 0; userAnswers = []; scoreEl.textContent = 0;
+  renderQuestion();
+});
+
+/* استعراض الأجوبة — يفتح نافذة تعرض السؤال والاختيار الصحيح واختيارك */
+reviewBtn.addEventListener('click', ()=>{
+  reviewMode = true;
+  const list = quiz.map((it,i)=>{
+    const chosen = userAnswers[i] === undefined ? '(ما جاوبت)' : userAnswers[i];
+    const chosenText = chosen === '(ما جاوبت)' ? chosen : (it.choices.find(c=>c.id===chosen)?.text || '(خطأ)');
+    const correctText = it.choices.find(c=>c.id===it.answer).text;
+    return `${i+1}. ${it.q}\n- اختيارك: ${chosen} — ${chosenText}\n- الصحيح: ${it.answer} — ${correctText}\n- شَرح: ${it.explain}\n`;
+  }).join('\n');
+  // نعرض في نافذة منبثقة بسيطة
+  const w = window.open('', '_blank', 'width=700,height=600,scrollbars=yes');
+  w.document.write('<pre style="font-family: Arial; direction:rtl; padding:14px;">'+escapeHtml(list)+'</pre>');
+});
+
+/* مساعدة لطباعة نص آمن في النافذة */
+function escapeHtml(s){
+  return s.replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;');
+}
+
+/* اختياري: التبديل بلوحة المفاتيح (Enter = التالي) */
+document.addEventListener('keydown', (e)=>{
+  if(e.key === 'Enter' && !nextBtn.disabled){ nextBtn.click(); }
+  if(e.key === 's' || e.key === 'S'){ skipBtn.click(); }
+});
+</script>
+</body>
+</html>
